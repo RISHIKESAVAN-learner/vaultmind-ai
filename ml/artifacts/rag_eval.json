@@ -1,0 +1,10 @@
+{
+  "benchmark_queries": 4,
+  "corpus_chunks": 4,
+  "recall_at_1": 1.0,
+  "recall_at_3": 1.0,
+  "context_precision": 0.5,
+  "grounded_faithfulness": 1.0,
+  "p50_retrieval_ms": 4.406,
+  "p95_retrieval_ms": 6.106
+}

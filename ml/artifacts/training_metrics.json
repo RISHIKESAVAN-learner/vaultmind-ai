@@ -1,0 +1,76 @@
+{
+  "intent_router": {
+    "model_type": "TF-IDF (1-2 ngrams) + LogisticRegression",
+    "samples": 380,
+    "classes": [
+      "expense_add",
+      "expense_query",
+      "reminder_add",
+      "reminder_query",
+      "security_scan",
+      "study_quiz",
+      "vault_qa"
+    ],
+    "test_accuracy": 1.0,
+    "test_f1_macro": 1.0,
+    "cv_5fold_mean": 1.0,
+    "avg_latency_ms": 0.273
+  },
+  "expense_classifier": {
+    "model_type": "TF-IDF (1-2 ngrams) + LogisticRegression",
+    "samples": 609,
+    "classes": [
+      "Bills & Utilities",
+      "Education & Books",
+      "Entertainment",
+      "Food & Dining",
+      "Health & Medical",
+      "Shopping",
+      "Transfers & Other",
+      "Transport"
+    ],
+    "test_accuracy": 1.0,
+    "test_f1_macro": 1.0,
+    "cv_5fold_mean": 1.0,
+    "avg_latency_ms": 0.215
+  },
+  "risk_classifier": {
+    "model_type": "FeatureUnion(Word+Char TF-IDF + 11 Structural Security Features) + LogisticRegression",
+    "samples": 80,
+    "classes": [
+      "phishing_scam",
+      "safe"
+    ],
+    "test_accuracy": 1.0,
+    "test_f1_macro": 1.0,
+    "cv_5fold_mean": 1.0,
+    "avg_latency_ms": 0.928,
+    "detailed_report": {
+      "phishing_scam": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 10.0
+      },
+      "safe": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 10.0
+      },
+      "accuracy": 1.0,
+      "macro avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "weighted avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      }
+    }
+  }
+}

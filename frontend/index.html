@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VaultMind AI — Local-First Multimodal Copilot</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">VM</div>
+        <div>
+          <h1>VaultMind <span class="accent">AI</span></h1>
+          <p class="subtitle">Local-First Multimodal Life & Study Copilot</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="cmdPaletteBtn" class="btn btn-ghost" title="Quick Command Bar (Ctrl+K)">
+          <span>⌘K</span> Quick Command
+        </button>
+        <button id="seedDemoBtn" class="btn btn-accent">
+          ⚡ Load Demo Workspace
+        </button>
+        <label class="toggle-pill" title="Use local Ollama llama3.2 when online">
+          <input type="checkbox" id="useOllamaToggle" checked />
+          <span id="ollamaBadge" class="status-dot offline"></span>
+          <span id="ollamaText">Ollama: Checking...</span>
+        </label>
+      </div>
+    </header>
+
+    <!-- KPI Strip -->
+    <section class="kpi-strip">
+      <div class="kpi-card">
+        <span class="kpi-label">Vault Docs / Chunks</span>
+        <strong id="kpiDocs">0 / 0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Monthly Spend</span>
+        <strong id="kpiSpend">₹0.00</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Pending Reminders</span>
+        <strong id="kpiReminders">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Due Flashcards (SM-2)</span>
+        <strong id="kpiCards">0</strong>
+      </div>
+    </section>
+
+    <!-- Main Layout -->
+    <div class="workspace-grid">
+      <!-- Left Sidebar: Multimodal Ingestion & Documents -->
+      <aside class="sidebar">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>📥 Multimodal Vault Ingest</h2>
+          </div>
+
+          <div class="ingest-tabs">
+            <button class="mini-tab active" data-ingest="file">File / Receipt</button>
+            <button class="mini-tab" data-ingest="note">Note / SMS</button>
+            <button class="mini-tab" data-ingest="url">Web URL</button>
+          </div>
+
+          <!-- File Dropzone -->
+          <div id="ingest-file" class="ingest-pane active">
+            <div id="dropzone" class="dropzone">
+              <div class="drop-icon">📄</div>
+              <p><strong>Drop PDF, Receipt Image, or TXT</strong></p>
+              <p class="muted">Auto-runs OCR, PII Guardrail & Expense Extraction</p>
+              <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv" hidden />
+            </div>
+            <input type="text" id="fileHintInput" class="input mt-sm" placeholder="Optional note/caption for image (if needed)" />
+            <button id="uploadBtn" class="btn btn-primary w-full mt-sm" disabled>Upload & Index Selected File</button>
+          </div>
+
+          <!-- Quick Note / SMS -->
+          <div id="ingest-note" class="ingest-pane">
+            <input type="text" id="noteTitle" class="input" placeholder="Title (e.g., DBMS Notes or UPI SMS)" />
+            <textarea id="noteContent" class="textarea mt-sm" rows="4" placeholder="Paste lecture notes, warranty info, or SMS/receipt text..."></textarea>
+            <button id="ingestNoteBtn" class="btn btn-primary w-full mt-sm">Save, Scan & Index Note</button>
+          </div>
+
+          <!-- URL Fetch -->
+          <div id="ingest-url" class="ingest-pane">
+            <input type="url" id="urlInput" class="input" placeholder="https://example.com/article" />
+            <p class="muted mt-xs">Pre-checked by ML Phishing & SSRF Guardrail before fetching.</p>
+            <button id="ingestUrlBtn" class="btn btn-primary w-full mt-sm">Verify & Index Webpage</button>
+          </div>
+
+          <div id="ingestStatus" class="status-banner hidden"></div>
+        </div>
+
+        <div class="panel mt-md flex-grow">
+          <div class="panel-header">
+            <h2>🗂️ Indexed Vault (<span id="docCountBadge">0</span>)</h2>
+          </div>
+          <div id="documentList" class="doc-list">
+            <div class="empty-state">No documents yet. Drop a file or click <strong>Load Demo Workspace</strong>.</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Panel -->
+      <main class="main-content">
+        <nav class="nav-tabs">
+          <button class="nav-tab active" data-tab="copilot">💬 Copilot & Voice</button>
+          <button class="nav-tab" data-tab="expenses">💸 Expenses</button>
+          <button class="nav-tab" data-tab="study">🧠 Study Studio</button>
+          <button class="nav-tab" data-tab="reminders">⏰ Reminders</button>
+          <button class="nav-tab" data-tab="security">🛡️ Security & ML Lab</button>
+        </nav>
+
+        <!-- TAB 1: COPILOT CHAT & VOICE -->
+        <section id="tab-copilot" class="tab-panel active">
+          <div class="quick-prompts">
+            <button class="chip" data-prompt="Explain the four Coffman conditions for deadlock from my notes">📚 Ask PDF (Cited)</button>
+            <button class="chip" data-prompt="How much did I spend on food?">🍔 Food Spend</button>
+            <button class="chip" data-prompt="Spent 195 on Zomato lunch">➕ Log Expense</button>
+            <button class="chip" data-prompt="Remind me to submit OS assignment tomorrow at 6 PM">⏰ Set Reminder</button>
+            <button class="chip" data-prompt="Quiz me on deadlock and paging">🧠 Generate Quiz</button>
+            <button class="chip" data-prompt="Is this link safe http://paytm-kyc-update.xyz/verify-now">🛡️ Scan Phishing Link</button>
+          </div>
+
+          <div id="chatMessages" class="chat-feed">
+            <div class="msg assistant">
+              <div class="msg-meta">VaultMind Copilot • Ready</div>
+              <div class="msg-body">
+                Welcome to <strong>VaultMind AI</strong>! Upload a PDF, receipt screenshot, or click <strong>⚡ Load Demo Workspace</strong> above.
+                You can type commands, press <kbd>Ctrl+K</kbd>, or click the <strong>🎙️ Mic</strong> to talk to your vault.
+              </div>
+            </div>
+          </div>
+
+          <form id="chatForm" class="chat-composer">
+            <button type="button" id="voiceBtn" class="btn btn-icon" title="Speak Voice Command">🎙️</button>
+            <input id="chatInput" type="text" class="chat-input" placeholder="Ask notes, log expense, set reminder, or scan a suspicious link..." autocomplete="off" />
+            <button type="submit" class="btn btn-primary">Send ↵</button>
+          </form>
+        </section>
+
+        <!-- TAB 2: EXPENSES -->
+        <section id="tab-expenses" class="tab-panel">
+          <div class="split-two">
+            <div class="card">
+              <div class="card-head">
+                <h3>Spending by Category</h3>
+                <a href="/api/expenses/export.csv" class="btn btn-ghost btn-sm">⬇ Export CSV</a>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="expenseChart" width="240" height="240"></canvas>
+                <div id="expenseLegend" class="legend-list"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Quick Add Expense (Auto-ML Categorized)</h3>
+              <form id="expenseForm" class="stack-form mt-sm">
+                <input type="text" id="expMerchant" class="input" placeholder="Merchant / Description (e.g., Swiggy Biryani)" required />
+                <div class="row-gap">
+                  <input type="number" step="0.01" id="expAmount" class="input" placeholder="Amount (₹)" required />
+                  <select id="expCategory" class="input">
+                    <option value="">Auto-Detect via ML</option>
+                    <option value="Food & Dining">Food & Dining</option>
+                    <option value="Transport">Transport</option>
+                    <option value="Bills & Utilities">Bills & Utilities</option>
+                    <option value="Education & Books">Education & Books</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Health & Medical">Health & Medical</option>
+                    <option value="Transfers & Other">Transfers & Other</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Transaction</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card mt-md">
+            <div class="card-head">
+              <h3>Recent Transactions</h3>
+              <strong id="expenseTotalLabel">Total: ₹0.00</strong>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Merchant</th>
+                    <th>Category</th>
+                    <th>Confidence</th>
+                    <th>Amount</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="expenseTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: STUDY STUDIO (SM-2 FLASHCARDS) -->
+        <section id="tab-study" class="tab-panel">
+          <div class="card">
+            <div class="card-head">
+              <h3>SM-2 Spaced Repetition Deck</h3>
+              <div class="row-gap">
+                <button id="genCardsBtn" class="btn btn-primary btn-sm">✨ Generate Cards from Vault</button>
+                <button id="showAllCardsBtn" class="btn btn-ghost btn-sm">Toggle Due / All</button>
+              </div>
+            </div>
+
+            <div id="flashcardStage" class="flashcard-stage">
+              <div id="flashcardBox" class="flashcard">
+                <div class="flashcard-inner">
+                  <div class="flashcard-face front">
+                    <span id="cardTopic" class="badge">Topic</span>
+                    <h4 id="cardQuestion">No flashcards loaded yet. Click "Generate Cards from Vault" or load the Demo Workspace.</h4>
+                    <p class="muted">Click card to flip & reveal answer</p>
+                  </div>
+                  <div class="flashcard-face back">
+                    <span class="badge badge-emerald">Answer</span>
+                    <p id="cardAnswer">Answer appears here.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div id="sm2Controls" class="sm2-controls hidden">
+                <span class="muted">How well did you recall this?</span>
+                <div class="sm2-buttons">
+                  <button class="btn btn-danger btn-sm" data-quality="0">Again (1d)</button>
+                  <button class="btn btn-warn btn-sm" data-quality="3">Hard</button>
+                  <button class="btn btn-primary btn-sm" data-quality="4">Good</button>
+                  <button class="btn btn-emerald btn-sm" data-quality="5">Easy</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-md">
+            <h3>All Flashcards (<span id="cardCountLabel">0</span>)</h3>
+            <div id="flashcardList" class="cards-grid mt-sm"></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: REMINDERS -->
+        <section id="tab-reminders" class="tab-panel">
+          <div class="card">
+            <h3>Schedule Smart Reminder</h3>
+            <form id="reminderForm" class="row-gap mt-sm">
+              <input type="text" id="remTitle" class="input flex-2" placeholder="Task (e.g., Submit Cybersecurity Record)" required />
+              <input type="text" id="remDue" class="input flex-1" placeholder="Due (e.g., tomorrow at 6 PM)" required />
+              <select id="remPriority" class="input" style="max-width:130px;">
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="low">Low</option>
+              </select>
+              <button type="submit" class="btn btn-primary">Schedule</button>
+            </form>
+          </div>
+
+          <div class="card mt-md">
+            <h3>Active & Completed Queue</h3>
+            <div id="reminderList" class="reminder-list mt-sm"></div>
+          </div>
+        </section>
+
+        <!-- TAB 5: SECURITY GUARDRAIL & ML BENCHMARKS -->
+        <section id="tab-security" class="tab-panel">
+          <div class="split-two">
+            <div class="card">
+              <div class="card-head">
+                <h3>🛡️ Live PII & Phishing Scanner</h3>
+                <button id="loadPhishSampleBtn" class="btn btn-ghost btn-sm">Test Scam + Leak</button>
+              </div>
+              <textarea id="secTestInput" class="textarea mt-sm" rows="4" placeholder="Paste any prompt, URL, SMS, Aadhaar/PAN, or API key to test zero-leakage redaction & ML phishing detection..."></textarea>
+              <button id="runSecScanBtn" class="btn btn-primary mt-sm">Run Guardrail Scan</button>
+              <div id="secScanResult" class="sec-result hidden mt-sm"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>📊 Trained ML & RAG Benchmarks</h3>
+                <button id="retrainBtn" class="btn btn-ghost btn-sm">↻ Retrain & Eval</button>
+              </div>
+              <div id="benchmarksGrid" class="bench-grid mt-sm"></div>
+            </div>
+          </div>
+
+          <div class="card mt-md">
+            <h3>Security & Privacy Routing Audit Log</h3>
+            <div class="table-wrap mt-sm">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Action</th>
+                    <th>PII Masked</th>
+                    <th>Risk Verdict</th>
+                    <th>LLM Route</th>
+                  </tr>
+                </thead>
+                <tbody id="securityLogBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Ctrl+K Command Palette Modal -->
+  <div id="cmdModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <input id="cmdInput" type="text" class="cmd-input" placeholder="Type a command or question (e.g., 'How much did I spend on food?', 'go:study', 'demo')..." />
+      <div class="cmd-hints">
+        <div class="cmd-item" data-cmd="Ask my notes about Coffman deadlock conditions">💬 Ask Vault: Coffman deadlock conditions</div>
+        <div class="cmd-item" data-cmd="How much did I spend on food?">💸 Query Expenses: Food spending</div>
+        <div class="cmd-item" data-cmd="Remind me to revise DBMS tomorrow at 7 PM">⏰ Create Reminder: Revise DBMS tomorrow 7 PM</div>
+        <div class="cmd-item" data-cmd="Quiz me on deadlock and paging">🧠 Generate Flashcards from notes</div>
+        <div class="cmd-item" data-cmd="Scan http://sbi-kyc.xyz/update-pan-immediately for phishing">🛡️ Security Scan: Test phishing URL</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
